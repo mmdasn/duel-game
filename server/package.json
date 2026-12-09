@@ -1,0 +1,13 @@
+{
+  "name": "duel-scores",
+  "private": true,
+  "description": "Per-group leaderboards for the duel game (Cloudflare Worker + D1)",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.172.1"
+  }
+}
