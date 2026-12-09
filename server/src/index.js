@@ -130,8 +130,6 @@ export default {
           score = MAX(scores.score, excluded.score)`)
         .bind(auth.chat, game, auth.user.id, cleanName(body.name, auth.user), score, now).run();
     }
-    const out = await board(env.DB, auth.chat, game, auth.user.id);
-    console.log(JSON.stringify({ path, game, chat: auth.chat.slice(0, 6), type: auth.chatType, rows: out.total })); // no names or ids
-    return json(out);
+    return json(await board(env.DB, auth.chat, game, auth.user.id));
   },
 };
