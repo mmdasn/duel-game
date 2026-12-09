@@ -243,7 +243,6 @@ body[data-st=smenu] .pads,body[data-st=send] .pads,body[data-st=sboard] .pads{di
 .blist{min-height:120px;display:grid;align-content:start}.blist ol{list-style:none;margin:0;padding:0;display:grid;gap:4px}
 .blist li{display:flex;align-items:center;gap:10px;padding:4px 12px;border-radius:10px;background:#0002;border:1px solid transparent;font-size:15px}
 .blist li.me{border-color:var(--y);background:#ffd23f1a}.blist .rk{min-width:1.8em;text-align:center;font-weight:900}.blist .nm{flex:1;text-align:start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.blist li b{color:var(--y)}
-.skip{margin-top:12px}@media(max-height:600px){.skip{margin-top:6px;padding:6px 14px}}
 .mine,.grank{color:var(--y);font-weight:700;margin:4px 0 0}.gnote{font-size:13px;margin-top:8px}.diag{font:11px/1.4 monospace;color:#ffffff55;margin:4px 0 0}
 @media(max-height:600px){.board{gap:6px}.board h2{font-size:21px}.blist li{padding:2px 10px;font-size:14px}.bsw button{height:34px}}
 body[data-st=sintro] .pads,body[data-st=splay] .pads{grid-template-columns:1fr}body[data-st=sintro] #pad1,body[data-st=splay] #pad1{display:none}
@@ -600,13 +599,14 @@ function nextRound(){clearAll();S.round++;try{scrollTo({top:0,behavior:'smooth'}
   const tags=[m.double&&'این دور ۲ امتیازی است',m.stake&&`شرط: ${fa(m.stake)} امتیاز`,m.pick&&`انتخاب ${esc(nm(m.by))}`].filter(Boolean);
   if(m.promise){$('pact').innerHTML=`قول ${span(m.by)}: «${esc(m.promise)}»`;$('pact').hidden=false}
   introWait(`<div class="tag">دور ${fa(S.round)}${tags.map(t=>' · '+t).join('')}</div><h1>${S.g.name}</h1><p class="rule">${S.g.rule}</p>`,()=>{S.state='play';S.g.start()})}
-// the wait before a game: 15 seconds to read the rule, with a skip button (Enter)
+// the wait before a game: 15 seconds to read the rule; meanwhile the pad(s) read "start" and tapping one starts at once
 const WAIT=15;
 function introWait(html,go){let n=WAIT,done=false;const st=S.state;
-  stage.innerHTML=`<div>${html}<div class="cd" id="icd">${fa(n)}</div><button class="mute skip" id="skip">رد کردن ⏭ <kbd>Enter</kbd></button></div>`;
-  const fin=()=>{if(done||S.state!==st)return;done=true;S.skip=null;beep(880,.12);go()};
+  stage.innerHTML=`<div>${html}<div class="cd" id="icd">${fa(n)}</div><p class="hint">آماده‌ای؟ دکمه‌ی پایین را بزن</p></div>`;
+  $('pn0').textContent=$('pn1').textContent='▶ شروع بازی';
+  const fin=()=>{if(done||S.state!==st)return;done=true;S.skip=null;if(st==='sintro')$('pn0').textContent='بزن!';else syncNames();beep(880,.12);go()};
   const step=()=>{if(done||S.state!==st)return;n--;if(n<=0)return fin();const c=$('icd');c.textContent=fa(n);c.style.animation='none';void c.offsetWidth;c.style.animation='';if(n<=3)beep(440,.08);later(step,1000)};
-  $('skip').onclick=fin;S.skip=fin;beep(440,.08);later(step,1000)}
+  S.skip=fin;beep(440,.08);later(step,1000)}
 const noMod=()=>({double:false,stake:0,pick:null,promise:'',by:0});
 const scoreLine=()=>`<p dir="ltr"><span class="c1">${fa(S.score[0])}</span> – <span class="c2">${fa(S.score[1])}</span></p>`;
 function roundWin(p,msg){if(S.state!=='play')return;S.state='result';clearAll();
@@ -682,6 +682,7 @@ function final(p){S.state='end';$('quit').hidden=true;fanfare();$('rnd').textCon
 
 // --- input
 function press(p){hap('light');const pad=$('pad'+p);pad.classList.add('hit');setTimeout(()=>pad.classList.remove('hit'),110);
+  if((S.state==='intro'||S.state==='sintro')&&S.skip)return S.skip();
   if(S.state==='splay')return spress();
   if(S.state==='play'&&S.g)S.g.press(p);else if(S.state==='wait'){beep(500,.1);openDeal(p)}}
 [0,1].forEach(p=>$('pad'+p).addEventListener('pointerdown',e=>{e.preventDefault();press(p)}));
