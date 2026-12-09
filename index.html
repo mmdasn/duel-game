@@ -524,7 +524,7 @@ function soloMenu(){clearAll();S.sg=null;S.state='smenu';syncBack();syncNames();
   stage.innerHTML=`<div class="smenu"><h2>تک‌نفره</h2><p class="lead">${sname()?`<b>${esc(sname())}</b>، `:''}یک بازی انتخاب کن و رکورد خودت را بشکن!</p>
   <div class="sgrid">${KEYS.map((k,i)=>`<button data-solo="${k}" class="${G[k].brain?'br':''}"><kbd>${i+1}</kbd><b>${G[k].name}</b><small>${best(k)?'رکورد '+fa(best(k)):'هنوز بازی نکردی'}</small></button>`).join('')}</div>
   <div class="acts">${inGroup()?`<button class="go-btn alt" data-sboard="1">🏅 جدول گروه <kbd>T</kbd></button>`:''}<button class="mute" data-sback="1">بازگشت <kbd>Esc</kbd></button></div>
-  ${fromPlay()?'':`<p class="hint gnote">${inGroup()?'اگر جدول خالی است یا آیفون داری: ':'برای جدول رتبه‌بندی گروه: '}ربات <b dir="ltr">@DuelAngoshtBot</b> را به گروه اضافه کن، آنجا <b dir="ltr">/play</b> بنویس و از دکمه‌اش بازی کن.</p>${TG?`<p class="diag" dir="ltr">${esc(tgDiag())}</p>`:''}`}</div>`}
+  ${fromPlay()?'':`<p class="hint gnote">${inGroup()?'اگر جدول خالی است یا آیفون داری: ':'برای جدول رتبه‌بندی گروه: '}ربات <b dir="ltr">@DuelAngoshtBot</b> را به گروه اضافه کن، آنجا <b dir="ltr">/play</b> بنویس و از دکمه‌اش بازی کن.</p>`}</div>`}
 function soloStart(k){clearAll();const g=SOLO[k];S2.k=k;S2.score=0;S2.lives=g.lives;S2.dead=false;S.sg=g;S.state='sintro';syncBack();$('pn0').textContent='بزن!';mood(0,'idle');
   const b=best(k)?fa(best(k)):'—';
   introWait(`<div class="tag">تک‌نفره · رکورد تو: ${b}</div><h1>${G[k].name}</h1><p class="rule">${g.rule}</p>`,()=>{S.state='splay';
@@ -549,9 +549,7 @@ const API='https://duel-scores.mmdasn.workers.dev';
 const NOT_GROUP=['channel'];
 // best: opened from the bot's /play button in a group (start_param g…, signed by our server, works on iOS too)
 const fromPlay=()=>{try{return /^g\d+_/.test(TG.initDataUnsafe.start_param||'')}catch(e){return false}};
-const inGroup=()=>{try{const u=TG&&TG.initDataUnsafe;return !!(TG.initData&&u&&(fromPlay()||u.chat_instance&&!NOT_GROUP.includes(u.chat_type)))}catch(e){return false}};
-function tgDiag(){try{if(!TG)return 'tg: —';const u=TG.initDataUnsafe||{};return `tg: ${TG.platform} ${TG.version} · chat: ${u.chat_type||'—'} · id: ${u.chat_instance?'✓':'✗'} · play: ${fromPlay()?'✓':'✗'}`}catch(e){return 'tg: err'}}
-async function api(path,body){const ac=window.AbortController?new AbortController():null,tm=ac&&setTimeout(()=>ac.abort(),12000);
+const inGroup=()=>{try{const u=TG&&TG.initDataUnsafe;return !!(TG.initData&&u&&(fromPlay()||u.chat_instance&&!NOT_GROUP.includes(u.chat_type)))}catch(e){return false}};async function api(path,body){const ac=window.AbortController?new AbortController():null,tm=ac&&setTimeout(()=>ac.abort(),12000);
   try{const r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:TG.initData,...body}),signal:ac&&ac.signal});
     if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}catch(e){throw new Error(e&&e.name==='AbortError'?'timeout':String(e&&e.message||e))}finally{clearTimeout(tm)}}
 const myName=()=>sname()||tgName();
