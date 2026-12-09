@@ -223,6 +223,10 @@ body[data-st=menu] .pads,body[data-st=end] .pads,body[data-st=deal] .pads,body[d
  body[data-st=deal] .mid,body[data-st=offer] .mid{display:none}
  .deal input{min-height:36px;padding:4px 10px}.acts .go-btn{min-height:42px;font-size:16px;padding:4px 18px}.acts .mute{min-height:40px}
 }
+/* "develop it too" link under the start button */
+.dev{display:flex;width:max-content;max-width:100%;align-items:center;gap:6px;margin:12px auto 0;padding:5px 14px;border:1px dashed var(--line);border-radius:99px;color:var(--mute);font-size:13px;line-height:1.5;text-decoration:none;background:#0002}
+.dev:hover,.dev:focus-visible{color:var(--ink);border-color:var(--y);outline:none}.dev kbd{font-size:11px;padding:0 5px}
+@media(max-height:560px){.dev{margin-top:8px;padding:3px 12px;font-size:12px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -424,8 +428,12 @@ function menu(){S.state='menu';clearAll();syncBack();$('quit').hidden=true;$('pa
   <div class="games"><div class="chips"><b class="tag">سرعت:</b>${KEYS.filter(k=>!G[k].brain).map(k=>`<span>${G[k].name}</span>`).join('')}</div>
   <div class="chips"><b class="tag">فکر:</b>${KEYS.filter(k=>G[k].brain).map(k=>`<span class="br">${G[k].name}</span>`).join('')}</div></div>
   <button class="go-btn" id="start">شروع بازی</button>
+  <a class="dev" id="dev" href="${REPO}" target="_blank" rel="noopener"><span aria-hidden="true">🛠</span> کد بازی باز است؛ تو هم توسعه‌اش بده<kbd class="kh">G</kbd></a>
   <p class="keys">بازیکن چپ <kbd>A</kbd> · بازیکن راست <kbd>L</kbd> · یا دکمه‌های پایین را لمس کنید<br>شروع <kbd>Space</kbd> · صدا <kbd>M</kbd> · انصراف <kbd>Esc</kbd> · کلید هر کار روی خود دکمه نوشته شده</p></div>`;
-  $('start').onclick=newMatch}
+  $('start').onclick=newMatch;$('dev').onclick=openRepo}
+const REPO='https://github.com/mmdasn/duel-game';
+// inside Telegram, external links must go through openLink or they open nowhere
+function openRepo(e){if(e)e.preventDefault();try{if(TG&&TG.openLink)return TG.openLink(REPO)}catch(x){}window.open(REPO,'_blank','noopener')}
 function newMatch(){S.score=[0,0];S.round=0;S.bag=[];S.last=null;S.mod=noMod();S.log=[];S.d=null;$('pact').hidden=true;$('quit').hidden=false;dots();beep(660,.1);nextRound();syncBack()}
 function nextRound(){clearAll();S.round++;try{scrollTo({top:0,behavior:'smooth'})}catch(e){}mood(0,'idle');mood(1,'idle');const m=S.mod,k=m.pick||pick();S.g=G[k];S.state='intro';$('rnd').textContent='دور '+fa(S.round);
   const tags=[m.double&&'این دور ۲ امتیازی است',m.stake&&`شرط: ${fa(m.stake)} امتیاز`,m.pick&&`انتخاب ${esc(nm(m.by))}`].filter(Boolean);
@@ -523,7 +531,7 @@ document.addEventListener('keydown',e=>{if(e.repeat)return;const c=e.code.replac
     if(c==='Enter')return go(()=>dealAct({act:'send'}));
     if(c==='Escape')return go(()=>dealAct({act:'cancel'}));return}
   if(S.state==='offer'){const m={KeyY:'yes',Enter:'yes',KeyN:'no',Escape:'no',KeyC:'counter'}[c];if(m)go(()=>dealAct({act:m}));return}
-  if(S.state==='menu'){const m={KeyQ:[0,-1],KeyW:[0,1],KeyO:[1,-1],KeyP:[1,1]}[c];if(m)return go(()=>setCh(...m))}
+  if(S.state==='menu'){const m={KeyQ:[0,-1],KeyW:[0,1],KeyO:[1,-1],KeyP:[1,1]}[c];if(m)return go(()=>setCh(...m));if(c==='KeyG')return go(()=>openRepo())}
   if(S.state==='menu'&&(c==='ArrowLeft'||c==='ArrowRight')){const i=GOALS.indexOf(WIN)+(c==='ArrowLeft'?1:-1);if(GOALS[i])go(()=>setGoal(GOALS[i]));return}
   if(c==='KeyA')return go(()=>press(0));
   if(c==='KeyL')return go(()=>press(1));
