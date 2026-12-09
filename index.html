@@ -226,7 +226,9 @@ body[data-st=menu] .pads,body[data-st=end] .pads,body[data-st=deal] .pads,body[d
 /* "develop it too" link under the start button */
 .dev{display:flex;width:max-content;max-width:100%;align-items:center;gap:6px;margin:12px auto 0;padding:5px 14px;border:1px dashed var(--line);border-radius:99px;color:var(--mute);font-size:13px;line-height:1.5;text-decoration:none;background:#0002}
 .dev:hover,.dev:focus-visible{color:var(--ink);border-color:var(--y);outline:none}.dev kbd{font-size:11px;padding:0 5px}
-@media(max-height:560px){.dev{margin-top:8px;padding:3px 12px;font-size:12px}}
+@media(max-height:560px){.dev{margin-top:8px;padding:3px 12px;font-size:12px}
+ body[data-st=menu] .stage{padding-bottom:20px}.menu .lead.short{margin-bottom:4px}.menu .goalsel{margin-bottom:8px}.menu .vs{margin-bottom:16px}.menu .go-btn{min-height:44px;padding:4px 28px}
+ .menu .hero .av{width:42px}.menu h1{font-size:26px;margin-bottom:2px}.menu .lead.short{line-height:1.5}}
 /* small windows with a keyboard (e.g. Telegram desktop): drop the key hints in the menu so it still fits */
 @media(max-height:600px),(max-width:420px){.menu .pk-keys,.menu kbd{display:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
