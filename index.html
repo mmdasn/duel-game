@@ -243,7 +243,7 @@ body[data-st=smenu] .pads,body[data-st=send] .pads,body[data-st=sboard] .pads{di
 .blist{min-height:120px;display:grid;align-content:start}.blist ol{list-style:none;margin:0;padding:0;display:grid;gap:4px}
 .blist li{display:flex;align-items:center;gap:10px;padding:4px 12px;border-radius:10px;background:#0002;border:1px solid transparent;font-size:15px}
 .blist li.me{border-color:var(--y);background:#ffd23f1a}.blist .rk{min-width:1.8em;text-align:center;font-weight:900}.blist .nm{flex:1;text-align:start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.blist li b{color:var(--y)}
-.mine,.grank{color:var(--y);font-weight:700;margin:4px 0 0}.gnote{font-size:13px;margin-top:8px}
+.mine,.grank{color:var(--y);font-weight:700;margin:4px 0 0}.gnote{font-size:13px;margin-top:8px}.diag{font:11px/1.4 monospace;color:#ffffff55;margin:4px 0 0}
 @media(max-height:600px){.board{gap:6px}.board h2{font-size:21px}.blist li{padding:2px 10px;font-size:14px}.bsw button{height:34px}}
 body[data-st=sintro] .pads,body[data-st=splay] .pads{grid-template-columns:1fr}body[data-st=sintro] #pad1,body[data-st=splay] #pad1{display:none}
 .smenu h2{margin:0;font-size:30px;font-weight:900;color:var(--y);text-shadow:0 4px 0 #0006}.smenu .lead{margin-bottom:10px}
@@ -309,9 +309,10 @@ const boom=()=>{beep(90,.6,'sawtooth',.12);beep(60,.8,'square',.08);hap('heavy')
 let TG=null;
 function hap(t){try{const h=TG&&TG.HapticFeedback;if(!h)return;if(t==='win')h.notificationOccurred('success');else h.impactOccurred(t||'light')}catch(e){}}
 function syncBack(){try{if(TG)S.state==='menu'?TG.BackButton.hide():TG.BackButton.show()}catch(e){}}
-function inTelegram(){if(/tgWebApp/.test(location.hash))return true;try{return !!sessionStorage.getItem('__telegram__initParams')}catch(e){return false}}
+// iOS hands the launch data over in different ways (hash, query, or its own bridge), so look for all of them
+function inTelegram(){if(/tgWebApp/.test(location.hash+location.search))return true;if(window.TelegramWebviewProxy||window.external&&'notify' in window.external)return true;try{return !!sessionStorage.getItem('__telegram__initParams')}catch(e){return false}}
 if(inTelegram()){const s=document.createElement('script');s.src='https://telegram.org/js/telegram-web-app.js';
-  s.onload=()=>{const w=window.Telegram&&window.Telegram.WebApp;if(!w)return;TG=w;document.documentElement.classList.add('tg');
+  s.onload=()=>{const w=window.Telegram&&window.Telegram.WebApp;if(!w||(!w.initData&&w.platform==='unknown'))return;TG=w;document.documentElement.classList.add('tg');if(S.state==='smenu')soloMenu();
     try{w.ready();w.expand();w.setHeaderColor('#16181f');w.setBackgroundColor('#16181f');if(w.disableVerticalSwipes)w.disableVerticalSwipes();
       w.BackButton.onClick(()=>{if(S.state==='end'||S.state==='smenu')menu();else if(S.state[0]==='s')soloMenu();else $('quit').click()});syncBack()}catch(e){}};
   document.head.appendChild(s)}
@@ -520,7 +521,7 @@ function soloMenu(){clearAll();S.sg=null;S.state='smenu';syncBack();syncNames();
   stage.innerHTML=`<div class="smenu"><h2>تک‌نفره</h2><p class="lead">${sname()?`<b>${esc(sname())}</b>، `:''}یک بازی انتخاب کن و رکورد خودت را بشکن!</p>
   <div class="sgrid">${KEYS.map((k,i)=>`<button data-solo="${k}" class="${G[k].brain?'br':''}"><kbd>${i+1}</kbd><b>${G[k].name}</b><small>${best(k)?'رکورد '+fa(best(k)):'هنوز بازی نکردی'}</small></button>`).join('')}</div>
   <div class="acts">${inGroup()?`<button class="go-btn alt" data-sboard="1">🏅 جدول گروه <kbd>T</kbd></button>`:''}<button class="mute" data-sback="1">بازگشت <kbd>Esc</kbd></button></div>
-  ${inGroup()||!TG?'':'<p class="hint gnote">برای جدول رتبه‌بندی گروه، بازی را از لینکش داخل گروه باز کن.</p>'}</div>`}
+  ${inGroup()?'':`<p class="hint gnote">برای جدول رتبه‌بندی گروه، بازی را از لینکش داخل گروه باز کن.</p><p class="diag" dir="ltr">${esc(tgDiag())}</p>`}</div>`}
 function soloStart(k){clearAll();const g=SOLO[k];S2.k=k;S2.score=0;S2.lives=g.lives;S2.dead=false;S.sg=g;S.state='sintro';syncBack();$('pn0').textContent='بزن!';mood(0,'idle');
   const b=best(k)?fa(best(k)):'—';let n=3;
   const show=()=>{stage.innerHTML=`<div><div class="tag">تک‌نفره · رکورد تو: ${b}</div><h1>${G[k].name}</h1><p class="rule">${g.rule}</p><div class="cd">${fa(n)}</div></div>`};show();beep(440,.08);
@@ -542,7 +543,10 @@ function soloEnd(detail=''){if(S.state!=='splay')return;clearAll();S.state='send
 function spress(){if(S.state==='splay'&&!S2.dead&&S.sg)S.sg.press()}
 // --- group leaderboards: only when the game was opened from a link inside a Telegram group
 const API='https://duel-scores.mmdasn.workers.dev';
-const inGroup=()=>{try{return !!(TG&&TG.initData&&['group','supergroup'].includes(TG.initDataUnsafe.chat_type))}catch(e){return false}};
+// a table needs Telegram's chat_instance; refuse only chats that are clearly not a group (some clients omit chat_type)
+const NOT_GROUP=['sender','private','channel'];
+const inGroup=()=>{try{const u=TG&&TG.initDataUnsafe;return !!(TG.initData&&u&&u.chat_instance&&!NOT_GROUP.includes(u.chat_type))}catch(e){return false}};
+function tgDiag(){try{if(!TG)return 'tg: —';const u=TG.initDataUnsafe||{};return `tg: ${TG.platform} ${TG.version} · chat: ${u.chat_type||'—'} · id: ${u.chat_instance?'✓':'✗'} · data: ${TG.initData?'✓':'✗'}`}catch(e){return 'tg: err'}}
 async function api(path,body){const r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:TG.initData,...body})});if(!r.ok)throw new Error(r.status);return r.json()}
 const myName=()=>sname()||tgName();
 function sendScore(k,sc){if(!inGroup()||!sc)return Promise.resolve(null);return api('/score',{game:k,score:sc,name:myName()}).catch(()=>null)}
