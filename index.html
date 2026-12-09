@@ -186,6 +186,43 @@ p[dir=ltr]>span{unicode-bidi:isolate}
  .cd{font-size:72px}.tv{font-size:42px}.rule{font-size:15px}.dotsvg{width:130px}
  .res .big{font-size:36px}.res p{font-size:15px}.resav .av,.hero.sm .av{width:60px}.crown .av{width:96px}
 }
+/* fit to screen: the page never scrolls, everything lives in one viewport */
+html,body{height:100%;overflow:hidden}
+.wrap{height:100vh;height:100dvh;min-height:0!important;overflow:hidden}
+.tg .wrap{height:var(--tg-viewport-stable-height,100dvh)}
+.sb,.pads,.pact{flex:none}
+.stage{flex:1 1 0;min-height:0!important;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}.stage::-webkit-scrollbar{display:none}
+body[data-st=menu] .pads,body[data-st=end] .pads,body[data-st=deal] .pads,body[data-st=offer] .pads{display:none}
+.lead.short{display:none}
+.deal .two{display:grid;gap:12px}
+@media(max-width:600px),(max-height:760px){
+ .menu .lead.long,.menu .games,.menu .keys{display:none}.menu .lead.short{display:block;margin-bottom:12px}
+ .menu h1{margin-bottom:4px}.goalsel{margin-bottom:14px;gap:4px 8px}
+ .deal{gap:8px}.deal .tag{font-size:16px}
+ .deal .two{grid-template-columns:1fr 1fr;gap:8px}.deal .two .row{flex-direction:column;justify-content:center;padding:6px;gap:4px;font-size:13px;text-align:center}
+ .row{padding:6px 10px;font-size:14px}.stp{gap:6px}.stp button{width:38px;height:38px;font-size:20px}.stp b{font-size:20px}
+ .seg{gap:6px}.seg button{min-height:38px;font-size:13px;padding:4px}
+ .deal .hint{display:none}.deal input{min-height:40px;padding:6px 10px;font-size:15px}
+ .acts{gap:8px}.acts .go-btn{font-size:18px;min-height:46px;padding:6px 22px}.acts .mute{min-height:44px;font-size:15px}
+ .err{min-height:0;font-size:14px}.err:empty{display:none}
+ .deal ul{font-size:15px;gap:6px}.offer-hint{margin:4px 0}
+ .resav .av{width:68px}.res p{font-size:15px;margin-top:4px}.nego{margin-top:10px;padding:8px 12px;font-size:14px}.nego b{font-size:17px}
+ .crown .av{width:96px}.log{font-size:12.5px;gap:4px}
+ .rule{font-size:15px}
+}
+@media(max-height:700px){.log{display:none}.cd{font-size:80px}}
+@media(max-height:560px){
+ .hero .av{width:46px}.pk-row button{height:32px}.vs{font-size:18px;margin-bottom:20px}.pk-name{font-size:13px;line-height:1.3}
+ .menu h1{font-size:28px}.menu .lead.short{font-size:13px;margin-bottom:8px}.goalsel{margin-bottom:10px}.goalsel>span{font-size:13px}
+ .goalsel .seg button{min-height:36px}.go-btn{min-height:48px;font-size:19px;padding:8px 30px}
+ .pad{height:64px}.crown .av{width:72px}.resav .av{width:52px}.res .big{font-size:30px}
+ .dotsvg{width:100px}.tv{font-size:36px;gap:2px}#th{font-size:17px;margin-bottom:2px}.hint{margin-top:6px;font-size:14px}
+ .res p{margin-top:2px}.nego{margin-top:6px;padding:6px 10px;line-height:1.5}.nego .tbar{margin-top:6px}
+ .deal{gap:6px}.deal .tag{font-size:14px;line-height:1.4}.row{padding:4px 8px}.deal .two .row{gap:2px;padding:4px}
+ .stp button{width:34px;height:34px;font-size:18px}.stp b{font-size:18px}.seg button{min-height:34px;font-size:12px;line-height:1.3}
+ body[data-st=deal] .mid,body[data-st=offer] .mid{display:none}
+ .deal input{min-height:36px;padding:4px 10px}.acts .go-btn{min-height:42px;font-size:16px;padding:4px 18px}.acts .mute{min-height:40px}
+}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -213,6 +250,8 @@ const TOUCH=matchMedia('(hover:none) and (pointer:coarse)').matches; // phone: h
 const GOALS=[3,5,7,10];
 let WIN=7;try{const g=+localStorage.getItem('duel-goal');if(GOALS.includes(g))WIN=g}catch(e){}
 const S={score:[0,0],state:'menu',g:null,timers:[],raf:0,round:0,bag:[],last:null,muted:false,ch:[0,1],mod:{double:false,stake:0,pick:null,promise:'',by:0},log:[],d:null};
+// mirror the state onto <body data-st> so CSS can hide the pads on screens that don't use them
+{let st=S.state;Object.defineProperty(S,'state',{get:()=>st,set:v=>{st=v;document.body.dataset.st=v}});document.body.dataset.st=st}
 
 // --- sound
 let ac=null;
@@ -380,10 +419,10 @@ function pick(){ // alternate a speed round with a thinking round
   return S.last=S.bag.shift()}
 function setGoal(n){WIN=n;try{localStorage.setItem('duel-goal',n)}catch(e){}$('goal').textContent='تا '+fa(n)+' امتیاز';S.score=[0,0];dots();if(S.state==='menu'){beep(500+n*40,.06);menu()}}
 function menu(){S.state='menu';clearAll();syncBack();$('quit').hidden=true;$('pact').hidden=true;$('rnd').textContent='آماده';mood(0,'idle');mood(1,'idle');
-  stage.innerHTML=`<div><div class="hero">${pickr(0)}<b class="vs">VS</b>${pickr(1)}</div><h1>دوئل <span>انگشت‌ها</span></h1><p class="lead">دو نفر، یک صفحه. هر دور یک بازی کوتاه و تصادفی؛ بعد از هر دور می‌شود سر امتیازها معامله کرد، شرط بست یا قول داد. هر کس زودتر به ${fa(WIN)} امتیاز برسد برنده است.</p>
+  stage.innerHTML=`<div class="menu"><div class="hero">${pickr(0)}<b class="vs">VS</b>${pickr(1)}</div><h1>دوئل <span>انگشت‌ها</span></h1><p class="lead short">هر دور یک بازی کوتاه و تصادفی. اول به ${fa(WIN)} امتیاز برسی، بردی!</p><p class="lead long">دو نفر، یک صفحه. هر دور یک بازی کوتاه و تصادفی؛ بعد از هر دور می‌شود سر امتیازها معامله کرد، شرط بست یا قول داد. هر کس زودتر به ${fa(WIN)} امتیاز برسد برنده است.</p>
   <div class="goalsel"><span>امتیاز لازم برای برد</span><div class="seg">${GOALS.map(n=>`<button data-goal="${n}" class="${n===WIN?'on':''}">${fa(n)}</button>`).join('')}</div><kbd>←</kbd><kbd>→</kbd></div>
-  <div class="chips"><b class="tag">سرعت:</b>${KEYS.filter(k=>!G[k].brain).map(k=>`<span>${G[k].name}</span>`).join('')}</div>
-  <div class="chips"><b class="tag">فکر:</b>${KEYS.filter(k=>G[k].brain).map(k=>`<span class="br">${G[k].name}</span>`).join('')}</div>
+  <div class="games"><div class="chips"><b class="tag">سرعت:</b>${KEYS.filter(k=>!G[k].brain).map(k=>`<span>${G[k].name}</span>`).join('')}</div>
+  <div class="chips"><b class="tag">فکر:</b>${KEYS.filter(k=>G[k].brain).map(k=>`<span class="br">${G[k].name}</span>`).join('')}</div></div>
   <button class="go-btn" id="start">شروع بازی</button>
   <p class="keys">بازیکن چپ <kbd>A</kbd> · بازیکن راست <kbd>L</kbd> · یا دکمه‌های پایین را لمس کنید<br>شروع <kbd>Space</kbd> · صدا <kbd>M</kbd> · انصراف <kbd>Esc</kbd> · کلید هر کار روی خود دکمه نوشته شده</p></div>`;
   $('start').onclick=newMatch}
@@ -417,7 +456,7 @@ function renderDeal(){const d=S.d,f=d.from,o=1-f,L=lim(d);clampD(d);
   const stp=(k,label,max,keys)=>`<div class="row"><span>${label}${keys}</span><div class="stp"><button data-k="${k}" data-v="-1" aria-label="کم">−</button><b>${fa(d[k])}</b><button data-k="${k}" data-v="1" aria-label="زیاد" ${d[k]>=max?'disabled':''}>+</button></div></div>`;
   const kinds=[['none','بدون شرط'],['stake','شرط‌بندی روی دور بعد'],['double','دور بعد ۲ امتیازی'],['pick','من بازی بعد را انتخاب می‌کنم']];
   stage.innerHTML=`<div class="deal"><div class="tag">میز مذاکره: پیشنهاد ${span(f)} به ${span(o)}</div>
-  ${stp('give','امتیازی که می‌دهم',L.give,kb(1,2))}${stp('take','امتیازی که می‌خواهم',L.take,kb(3,4))}
+  <div class="two">${stp('give','امتیازی که می‌دهم',L.give,kb(1,2))}${stp('take','امتیازی که می‌خواهم',L.take,kb(3,4))}</div>
   <div class="hint" style="margin:0">نوع قرار<span class="kh">: کلید <kbd>5</kbd> عوض می‌کند</span></div>
   <div class="seg">${kinds.map(([k,t])=>`<button data-kind="${k}" class="${d.kind===k?'on':''}" ${k==='stake'&&!L.stake?'disabled':''}>${t}</button>`).join('')}</div>
   ${d.kind==='stake'?stp('stake','برنده‌ی دور بعد از بازنده می‌گیرد',L.stake,kb(6,7))+'<p class="hint" style="margin:0">اگر بازنده امتیاز کافی نداشته باشد، هر چه دارد می‌دهد.</p>':''}
