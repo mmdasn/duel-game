@@ -236,7 +236,15 @@ body[data-st=menu] .pads,body[data-st=end] .pads,body[data-st=deal] .pads,body[d
 .mbtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.mbtns .go-btn{padding:10px 24px}
 .go-btn.alt{background:var(--panel);color:var(--y);border:2px solid var(--y);box-shadow:0 6px 0 #0007}.go-btn.alt:active{box-shadow:0 2px 0 #0007}.go-btn.alt kbd{color:var(--y);border-color:#ffd23f66;background:#0003}
 body[data-st^=s] .sb,body[data-st^=s] .pact{display:none}
-body[data-st=smenu] .pads,body[data-st=send] .pads{display:none}
+body[data-st=smenu] .pads,body[data-st=send] .pads,body[data-st=sboard] .pads{display:none}
+.board{width:100%;max-width:440px;display:grid;gap:10px}.board h2{margin:0;font-size:26px;font-weight:900;color:var(--y)}
+.bsw{display:flex;align-items:center;justify-content:center;gap:12px;direction:ltr}.bsw b{min-width:7em;font-size:19px}
+.bsw button{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:900 22px Estedad,sans-serif;cursor:pointer}
+.blist{min-height:120px;display:grid;align-content:start}.blist ol{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.blist li{display:flex;align-items:center;gap:10px;padding:4px 12px;border-radius:10px;background:#0002;border:1px solid transparent;font-size:15px}
+.blist li.me{border-color:var(--y);background:#ffd23f1a}.blist .rk{min-width:1.8em;text-align:center;font-weight:900}.blist .nm{flex:1;text-align:start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.blist li b{color:var(--y)}
+.mine,.grank{color:var(--y);font-weight:700;margin:4px 0 0}.gnote{font-size:13px;margin-top:8px}
+@media(max-height:600px){.board{gap:6px}.board h2{font-size:21px}.blist li{padding:2px 10px;font-size:14px}.bsw button{height:34px}}
 body[data-st=sintro] .pads,body[data-st=splay] .pads{grid-template-columns:1fr}body[data-st=sintro] #pad1,body[data-st=splay] #pad1{display:none}
 .smenu h2{margin:0;font-size:30px;font-weight:900;color:var(--y);text-shadow:0 4px 0 #0006}.smenu .lead{margin-bottom:10px}
 .sgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 auto 12px;max-width:480px}
@@ -511,7 +519,8 @@ for(const k of KEYS.filter(k=>G[k].brain))SOLO[k]={lives:3,rule:G[k].rule.replac
 function soloMenu(){clearAll();S.sg=null;S.state='smenu';syncBack();syncNames();
   stage.innerHTML=`<div class="smenu"><h2>تک‌نفره</h2><p class="lead">${sname()?`<b>${esc(sname())}</b>، `:''}یک بازی انتخاب کن و رکورد خودت را بشکن!</p>
   <div class="sgrid">${KEYS.map((k,i)=>`<button data-solo="${k}" class="${G[k].brain?'br':''}"><kbd>${i+1}</kbd><b>${G[k].name}</b><small>${best(k)?'رکورد '+fa(best(k)):'هنوز بازی نکردی'}</small></button>`).join('')}</div>
-  <button class="mute" data-sback="1">بازگشت <kbd>Esc</kbd></button></div>`}
+  <div class="acts">${inGroup()?`<button class="go-btn alt" data-sboard="1">🏅 جدول گروه <kbd>T</kbd></button>`:''}<button class="mute" data-sback="1">بازگشت <kbd>Esc</kbd></button></div>
+  ${inGroup()||!TG?'':'<p class="hint gnote">برای جدول رتبه‌بندی گروه، بازی را از لینکش داخل گروه باز کن.</p>'}</div>`}
 function soloStart(k){clearAll();const g=SOLO[k];S2.k=k;S2.score=0;S2.lives=g.lives;S2.dead=false;S.sg=g;S.state='sintro';syncBack();$('pn0').textContent='بزن!';mood(0,'idle');
   const b=best(k)?fa(best(k)):'—';let n=3;
   const show=()=>{stage.innerHTML=`<div><div class="tag">تک‌نفره · رکورد تو: ${b}</div><h1>${G[k].name}</h1><p class="rule">${g.rule}</p><div class="cd">${fa(n)}</div></div>`};show();beep(440,.08);
@@ -526,13 +535,36 @@ function soloEnd(detail=''){if(S.state!=='splay')return;clearAll();S.state='send
   ${ask?`<div class="sname" id="snbox"><input id="snm" maxlength="16" placeholder="اسمت برای ثبت رکورد" value="${esc(tgName())}" aria-label="اسم برای ثبت رکورد"><button class="go-btn" id="snok">ثبت اسم</button></div>`:rec?`<p>ثبت شد به نام <b>${esc(sname())}</b></p>`:''}
   <div class="acts" style="margin-top:12px"><button class="go-btn" id="sagain">دوباره <kbd>Space</kbd></button><button class="mute" id="sback">بازی‌ها <kbd>Esc</kbd></button></div></div>`;
   $('sagain').onclick=()=>soloStart(k);$('sback').onclick=soloMenu;if(ask)$('snok').onclick=saveName;
+  if(inGroup()&&sc){const a=stage.querySelector('.acts');a.insertAdjacentHTML('beforebegin','<p class="grank" id="grank">ثبت در جدول گروه…</p>');
+    a.insertAdjacentHTML('beforeend','<button class="mute" id="sbd">🏅 جدول <kbd>T</kbd></button>');$('sbd').onclick=()=>showBoard(k);
+    sendScore(k,sc).then(d=>{const e=$('grank');if(!e||S.state!=='send')return;e.textContent=d&&d.me?`رتبه‌ات در این گروه: ${d.me.rank===1?'🥇 اول!':fa(d.me.rank)+' از '+fa(d.total)}`:'ثبت در جدول گروه نشد.'})}
   if(rec&&sc){fanfare();hap('win');const r=stage.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height*.7,['#ff5d4f','#ffd23f','#f4efe4'],80)}else beep(300,.2,'triangle')}
 function spress(){if(S.state==='splay'&&!S2.dead&&S.sg)S.sg.press()}
+// --- group leaderboards: only when the game was opened from a link inside a Telegram group
+const API='https://duel-scores.mmdasn.workers.dev';
+const inGroup=()=>{try{return !!(TG&&TG.initData&&['group','supergroup'].includes(TG.initDataUnsafe.chat_type))}catch(e){return false}};
+async function api(path,body){const r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:TG.initData,...body})});if(!r.ok)throw new Error(r.status);return r.json()}
+const myName=()=>sname()||tgName();
+function sendScore(k,sc){if(!inGroup()||!sc)return Promise.resolve(null);return api('/score',{game:k,score:sc,name:myName()}).catch(()=>null)}
+const medal=r=>r===1?'🥇':r===2?'🥈':r===3?'🥉':fa(r);
+let BK=null;
+async function showBoard(k){clearAll();S.state='sboard';syncBack();BK=k;
+  stage.innerHTML=`<div class="board"><h2>🏅 جدول گروه</h2><div class="bsw"><button data-bd="-1" aria-label="بازی قبلی">‹</button><b>${G[k].name}</b><button data-bd="1" aria-label="بازی بعدی">›</button></div><div class="blist" id="bl"><p class="hint">در حال گرفتن جدول…</p></div>
+  <div class="acts"><button class="go-btn" id="bplay">بازی کن <kbd>Space</kbd></button><button class="mute" id="bback">بازگشت <kbd>Esc</kbd></button></div></div>`;
+  $('bplay').onclick=()=>soloStart(BK);$('bback').onclick=soloMenu;
+  let d=null;try{d=await api('/top',{game:k})}catch(e){}
+  if(S.state!=='sboard'||BK!==k)return;const bl=$('bl');
+  if(!d){bl.innerHTML='<p class="hint">جدول در دسترس نیست. اینترنت را چک کن و دوباره امتحان کن.</p>';return}
+  if(!d.top.length){bl.innerHTML='<p class="hint">هنوز کسی در این گروه این بازی را نکرده. اولین نفر باش!</p>';return}
+  bl.innerHTML=`<ol>${d.top.map(r=>`<li class="${r.me?'me':''}"><span class="rk">${medal(r.rank)}</span><span class="nm">${esc(r.name)}</span><b>${fa(r.score)}</b></li>`).join('')}</ol>`+
+    (d.me&&d.me.rank>10?`<p class="mine">رتبه‌ی تو: ${fa(d.me.rank)} از ${fa(d.total)} · ${fa(d.me.score)} امتیاز</p>`:'')}
+function boardStep(d){const i=(KEYS.indexOf(BK)+d+KEYS.length)%KEYS.length;showBoard(KEYS[i])}
 // record holder's name: asked only on the first record, then reused
 const sname=()=>{try{return localStorage.getItem('duel-solo-name')||''}catch(e){return ''}};
 function tgName(){try{const u=TG&&TG.initDataUnsafe&&TG.initDataUnsafe.user;return u?[u.first_name,u.last_name].filter(Boolean).join(' ').slice(0,16):''}catch(e){return ''}}
 function saveName(){const i=$('snm'),v=i&&i.value.trim();if(!v){i&&i.focus();return}
-  try{localStorage.setItem('duel-solo-name',v)}catch(e){}beep(700,.1);$('snbox').outerHTML=`<p class="newrec">ثبت شد به نام ${esc(v)}</p>`}
+  try{localStorage.setItem('duel-solo-name',v)}catch(e){}beep(700,.1);$('snbox').outerHTML=`<p class="newrec">ثبت شد به نام ${esc(v)}</p>`;
+  if(S2.k&&S2.score)sendScore(S2.k,S2.score)} // update the name on the group table too
 
 // --- flow
 const shuf=a=>a.slice().sort(()=>Math.random()-.5);
@@ -611,7 +643,8 @@ function acceptDeal(){const d=S.d,f=d.from,o=1-f;
   stage.innerHTML=`<div class="res"><div class="hero sm">${av(0,'happy')}${av(1,'happy')}</div><div class="big">توافق شد!</div><p>دست دادند.</p>${scoreLine()}</div>`;S.state='result';
   if(w!==undefined){S.score[w]=WIN;dots();later(()=>final(w),1500)}else later(nextRound,1600)}
 stage.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
-  if(S.state==='smenu'){if(b.dataset.solo)return soloStart(b.dataset.solo);if(b.dataset.sback)return menu();return}
+  if(S.state==='smenu'){if(b.dataset.solo)return soloStart(b.dataset.solo);if(b.dataset.sboard)return showBoard(BK||KEYS[0]);if(b.dataset.sback)return menu();return}
+  if(S.state==='sboard'){if(b.dataset.bd)boardStep(+b.dataset.bd);return}
   if(S.state==='menu'){if(b.dataset.goal)return setGoal(+b.dataset.goal);if(b.dataset.ch)return setCh(+b.dataset.ch,+b.dataset.d)}dealAct(b.dataset)});
 function dealAct(ds){if(!S.d)return;
   if(S.state==='deal'){const d=S.d;
@@ -647,8 +680,9 @@ document.addEventListener('keydown',e=>{if(e.repeat)return;const c=e.code.replac
   const go=f=>{e.preventDefault();f()};
   if(c==='KeyM')return go(()=>$('mute').click());
   if(S.state[0]==='s'){ // solo: smenu, sintro, splay, send
-    if(S.state==='smenu'){const m=/^Digit([1-9])$/.exec(c);if(m&&KEYS[m[1]-1])return go(()=>soloStart(KEYS[m[1]-1]));if(c==='Escape')go(menu);return}
-    if(S.state==='send'){if(c==='Escape')return go(soloMenu);if((c==='Space'||c==='Enter')&&t.tagName!=='BUTTON')go(()=>soloStart(S2.k));return}
+    if(S.state==='smenu'){const m=/^Digit([1-9])$/.exec(c);if(m&&KEYS[m[1]-1])return go(()=>soloStart(KEYS[m[1]-1]));if(c==='KeyT'&&inGroup())return go(()=>showBoard(BK||KEYS[0]));if(c==='Escape')go(menu);return}
+    if(S.state==='sboard'){if(c==='ArrowLeft'||c==='ArrowRight')return go(()=>boardStep(c==='ArrowLeft'?-1:1));if(c==='Escape')return go(soloMenu);if((c==='Space'||c==='Enter')&&t.tagName!=='BUTTON')go(()=>soloStart(BK));return}
+    if(S.state==='send'){if(c==='Escape')return go(soloMenu);if(c==='KeyT'&&inGroup())return go(()=>showBoard(S2.k));if((c==='Space'||c==='Enter')&&t.tagName!=='BUTTON')go(()=>soloStart(S2.k));return}
     if(c==='Escape')return go(soloMenu);
     if(c==='Space'||c==='Enter'||c==='KeyA'||c==='KeyL')go(()=>press(0));return}
   if(S.state==='menu'&&c==='KeyS')return go(soloMenu);
