@@ -243,6 +243,7 @@ body[data-st=smenu] .pads,body[data-st=send] .pads,body[data-st=sboard] .pads{di
 .blist{min-height:120px;display:grid;align-content:start}.blist ol{list-style:none;margin:0;padding:0;display:grid;gap:4px}
 .blist li{display:flex;align-items:center;gap:10px;padding:4px 12px;border-radius:10px;background:#0002;border:1px solid transparent;font-size:15px}
 .blist li.me{border-color:var(--y);background:#ffd23f1a}.blist .rk{min-width:1.8em;text-align:center;font-weight:900}.blist .nm{flex:1;text-align:start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.blist li b{color:var(--y)}
+.skip{margin-top:12px}@media(max-height:600px){.skip{margin-top:6px;padding:6px 14px}}
 .mine,.grank{color:var(--y);font-weight:700;margin:4px 0 0}.gnote{font-size:13px;margin-top:8px}.diag{font:11px/1.4 monospace;color:#ffffff55;margin:4px 0 0}
 @media(max-height:600px){.board{gap:6px}.board h2{font-size:21px}.blist li{padding:2px 10px;font-size:14px}.bsw button{height:34px}}
 body[data-st=sintro] .pads,body[data-st=splay] .pads{grid-template-columns:1fr}body[data-st=sintro] #pad1,body[data-st=splay] #pad1{display:none}
@@ -523,11 +524,9 @@ function soloMenu(){clearAll();S.sg=null;S.state='smenu';syncBack();syncNames();
   <div class="acts">${inGroup()?`<button class="go-btn alt" data-sboard="1">🏅 جدول گروه <kbd>T</kbd></button>`:''}<button class="mute" data-sback="1">بازگشت <kbd>Esc</kbd></button></div>
   ${fromPlay()?'':`<p class="hint gnote">${inGroup()?'اگر جدول خالی است یا آیفون داری: ':'برای جدول رتبه‌بندی گروه: '}ربات <b dir="ltr">@DuelAngoshtBot</b> را به گروه اضافه کن، آنجا <b dir="ltr">/play</b> بنویس و از دکمه‌اش بازی کن.</p>${TG?`<p class="diag" dir="ltr">${esc(tgDiag())}</p>`:''}`}</div>`}
 function soloStart(k){clearAll();const g=SOLO[k];S2.k=k;S2.score=0;S2.lives=g.lives;S2.dead=false;S.sg=g;S.state='sintro';syncBack();$('pn0').textContent='بزن!';mood(0,'idle');
-  const b=best(k)?fa(best(k)):'—';let n=3;
-  const show=()=>{stage.innerHTML=`<div><div class="tag">تک‌نفره · رکورد تو: ${b}</div><h1>${G[k].name}</h1><p class="rule">${g.rule}</p><div class="cd">${fa(n)}</div></div>`};show();beep(440,.08);
-  const step=()=>{n--;if(n>0){show();beep(440,.08);later(step,800)}else{S.state='splay';beep(880,.12);
-    stage.innerHTML=`<div class="solo"><div class="shud"><span>امتیاز <b id="ssc">۰</b></span><span class="lv" id="slv"></span><span>رکورد <b>${b}</b></span></div><div class="sarea" id="sa"></div><div class="smsg" id="smsg"></div></div>`;hud();g.start()}};
-  later(step,1500)}
+  const b=best(k)?fa(best(k)):'—';
+  introWait(`<div class="tag">تک‌نفره · رکورد تو: ${b}</div><h1>${G[k].name}</h1><p class="rule">${g.rule}</p>`,()=>{S.state='splay';
+    stage.innerHTML=`<div class="solo"><div class="shud"><span>امتیاز <b id="ssc">۰</b></span><span class="lv" id="slv"></span><span>رکورد <b>${b}</b></span></div><div class="sarea" id="sa"></div><div class="smsg" id="smsg"></div></div>`;hud();g.start()})}
 function soloEnd(detail=''){if(S.state!=='splay')return;clearAll();S.state='send';syncBack();
   const k=S2.k,sc=S2.score,old=best(k),rec=sc>old;if(rec)setBest(k,sc);
   const ask=rec&&sc&&!sname(); // the first record ever asks for a name, once; later records reuse it
@@ -600,10 +599,14 @@ function newMatch(){S.score=[0,0];S.round=0;S.bag=[];S.last=null;S.mod=noMod();S
 function nextRound(){clearAll();S.round++;try{scrollTo({top:0,behavior:'smooth'})}catch(e){}mood(0,'idle');mood(1,'idle');const m=S.mod,k=m.pick||pick();S.g=G[k];S.state='intro';$('rnd').textContent='دور '+fa(S.round);
   const tags=[m.double&&'این دور ۲ امتیازی است',m.stake&&`شرط: ${fa(m.stake)} امتیاز`,m.pick&&`انتخاب ${esc(nm(m.by))}`].filter(Boolean);
   if(m.promise){$('pact').innerHTML=`قول ${span(m.by)}: «${esc(m.promise)}»`;$('pact').hidden=false}
-  let n=3;const show=()=>{stage.innerHTML=`<div><div class="tag">دور ${fa(S.round)}${tags.map(t=>' · '+t).join('')}</div><h1>${S.g.name}</h1><p class="rule">${S.g.rule}</p><div class="cd">${fa(n)}</div></div>`};
-  show();beep(440,.08);
-  const step=()=>{n--;if(n>0){show();beep(440,.08);later(step,900)}else{S.state='play';beep(880,.12);S.g.start()}};
-  later(step,1300)}
+  introWait(`<div class="tag">دور ${fa(S.round)}${tags.map(t=>' · '+t).join('')}</div><h1>${S.g.name}</h1><p class="rule">${S.g.rule}</p>`,()=>{S.state='play';S.g.start()})}
+// the wait before a game: 15 seconds to read the rule, with a skip button (Enter)
+const WAIT=15;
+function introWait(html,go){let n=WAIT,done=false;const st=S.state;
+  stage.innerHTML=`<div>${html}<div class="cd" id="icd">${fa(n)}</div><button class="mute skip" id="skip">رد کردن ⏭ <kbd>Enter</kbd></button></div>`;
+  const fin=()=>{if(done||S.state!==st)return;done=true;S.skip=null;beep(880,.12);go()};
+  const step=()=>{if(done||S.state!==st)return;n--;if(n<=0)return fin();const c=$('icd');c.textContent=fa(n);c.style.animation='none';void c.offsetWidth;c.style.animation='';if(n<=3)beep(440,.08);later(step,1000)};
+  $('skip').onclick=fin;S.skip=fin;beep(440,.08);later(step,1000)}
 const noMod=()=>({double:false,stake:0,pick:null,promise:'',by:0});
 const scoreLine=()=>`<p dir="ltr"><span class="c1">${fa(S.score[0])}</span> – <span class="c2">${fa(S.score[1])}</span></p>`;
 function roundWin(p,msg){if(S.state!=='play')return;S.state='result';clearAll();
@@ -689,6 +692,7 @@ document.addEventListener('keydown',e=>{if(e.repeat)return;const c=e.code.replac
     if(c==='Enter'||c==='Escape'){e.preventDefault();t.blur();if(c==='Enter'&&t.id==='prm')dealAct({act:'send'});if(c==='Enter'&&t.id==='snm')saveName()}return}
   const go=f=>{e.preventDefault();f()};
   if(c==='KeyM')return go(()=>$('mute').click());
+  if((S.state==='intro'||S.state==='sintro')&&c==='Enter'&&S.skip)return go(S.skip);
   if(S.state[0]==='s'){ // solo: smenu, sintro, splay, send
     if(S.state==='smenu'){const m=/^Digit([1-9])$/.exec(c);if(m&&KEYS[m[1]-1])return go(()=>soloStart(KEYS[m[1]-1]));if(c==='KeyT'&&inGroup())return go(()=>showBoard(BK||KEYS[0]));if(c==='Escape')go(menu);return}
     if(S.state==='sboard'){if(c==='ArrowLeft'||c==='ArrowRight')return go(()=>boardStep(c==='ArrowLeft'?-1:1));if(c==='Escape')return go(soloMenu);if((c==='Space'||c==='Enter')&&t.tagName!=='BUTTON')go(()=>soloStart(BK));return}
