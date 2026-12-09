@@ -1,0 +1,9 @@
+﻿name = "duel-scores"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+# The bot token is NOT here. Set it once with:  npx wrangler secret put BOT_TOKEN
+[[d1_databases]]
+binding = "DB"
+database_name = "duel-scores"
+database_id = "7007914b-c88c-4d87-b685-796f5de87beb"
