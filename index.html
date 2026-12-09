@@ -232,6 +232,7 @@ body[data-st=menu] .pads,body[data-st=end] .pads,body[data-st=deal] .pads,body[d
 /* small windows with a keyboard (e.g. Telegram desktop): drop the key hints in the menu so it still fits */
 @media(max-height:600px),(max-width:420px){.menu .pk-keys,.menu kbd{display:none}}
 /* solo mode */
+.pad span,.pad small{direction:rtl;unicode-bidi:isolate}
 .mbtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.mbtns .go-btn{padding:10px 24px}
 .go-btn.alt{background:var(--panel);color:var(--y);border:2px solid var(--y);box-shadow:0 6px 0 #0007}.go-btn.alt:active{box-shadow:0 2px 0 #0007}.go-btn.alt kbd{color:var(--y);border-color:#ffd23f66;background:#0003}
 body[data-st^=s] .sb,body[data-st^=s] .pact{display:none}
