@@ -544,7 +544,8 @@ function spress(){if(S.state==='splay'&&!S2.dead&&S.sg)S.sg.press()}
 // --- group leaderboards: only when the game was opened from a link inside a Telegram group
 const API='https://duel-scores.mmdasn.workers.dev';
 // a table needs Telegram's chat_instance; refuse only chats that are clearly not a group (some clients omit chat_type)
-const NOT_GROUP=['sender','private','channel'];
+// Telegram iOS reports links tapped inside a group as 'sender', so trust chat_instance (unique per chat) and refuse only channels
+const NOT_GROUP=['channel'];
 const inGroup=()=>{try{const u=TG&&TG.initDataUnsafe;return !!(TG.initData&&u&&u.chat_instance&&!NOT_GROUP.includes(u.chat_type))}catch(e){return false}};
 function tgDiag(){try{if(!TG)return 'tg: —';const u=TG.initDataUnsafe||{};return `tg: ${TG.platform} ${TG.version} · chat: ${u.chat_type||'—'} · id: ${u.chat_instance?'✓':'✗'} · data: ${TG.initData?'✓':'✗'}`}catch(e){return 'tg: err'}}
 async function api(path,body){const r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:TG.initData,...body})});if(!r.ok)throw new Error(r.status);return r.json()}
