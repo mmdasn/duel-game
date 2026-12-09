@@ -5,7 +5,7 @@
 const ORIGIN = 'https://mmdasn.github.io';
 const GAMES = { reaction: 2500, tug: 250, snap: 500, needle: 6000, bomb: 500, math: 500, stroop: 500, count: 500, cat: 500 }; // game -> highest believable score
 const MAX_AGE = 2 * 86400; // initData older than this is refused
-const GROUP_TYPES = ['group', 'supergroup'];
+const NOT_GROUP = ['sender', 'private', 'channel']; // some clients omit chat_type, so only refuse what is clearly not a group
 
 const cors = {
   'Access-Control-Allow-Origin': ORIGIN,
@@ -66,7 +66,7 @@ export default {
     let body; try { body = await req.json() } catch { return json({ error: 'bad json' }, 400) }
     const auth = await verify(body.initData, env.BOT_TOKEN);
     if (!auth) return json({ error: 'unauthorized' }, 401);
-    if (!auth.chat || !GROUP_TYPES.includes(auth.chatType)) return json({ error: 'not a group' }, 403);
+    if (!auth.chat || NOT_GROUP.includes(auth.chatType)) return json({ error: 'not a group' }, 403);
     const game = String(body.game || '');
     if (!(game in GAMES)) return json({ error: 'unknown game' }, 400);
 
