@@ -166,6 +166,26 @@ p[dir=ltr]>span{unicode-bidi:isolate}
 .res p{color:var(--mute);font-size:18px;margin:8px 0 0}
 .flash{animation:fl .5s}@keyframes fl{from{background:#fff3}}
 @media(max-width:600px){.pl input{font-size:17px}.dots i{width:12px;height:12px}.stage{padding:16px}.side{font-size:15px}.arena{height:230px}.bw,.bw svg{width:96px}.bw svg{height:96px}.bw{margin-left:-48px}}
+/* telegram review: never wider than the stage, fit short viewports so the pads stay on screen */
+.stage{grid-template-columns:minmax(0,1fr)}.stage>*{max-width:100%}
+@media(max-width:420px){
+ .wrap{padding:8px 8px 10px}.mid .kh{display:none}.mid{gap:2px 8px}.mid .mute{padding:2px 8px}
+ .stage{padding:14px 10px;border-radius:18px}.stage:before,.stage:after{left:12px;right:12px}
+ .hero .av{width:52px}.pk-row button{width:26px;height:36px;font-size:18px;border-radius:10px}.vs{font-size:20px;margin-bottom:26px}.pk-name{font-size:14px}
+ .goalsel{gap:6px}.goalsel>kbd{display:none}.goalsel .seg{gap:6px}.goalsel .seg button{width:46px;min-height:40px}
+ .chips{gap:6px;margin-bottom:14px}.chips span{font-size:13px;padding:3px 10px}
+ .lead{font-size:13.5px;line-height:1.7}.keys{font-size:12.5px}.keys kbd{font-size:12px;padding:0 5px}
+ .card{width:min(40vw,150px)}.snap{gap:12px}
+}
+@media(max-height:760px){.stage{min-height:0}.pad{height:clamp(68px,13vh,110px);border-radius:18px}.pads{margin-top:10px;gap:10px}.sb{margin-bottom:8px}.pact{margin-bottom:6px}}
+@media(max-height:600px){
+ .avw{width:40px;height:44px}.stage{padding:12px 10px}.stage h1{font-size:30px}
+ .ndls{gap:10px}.bar{height:42px}.trk output{min-height:18px;font-size:13px}
+ .arena{height:190px}.bw,.bw svg{width:84px}.bw svg{height:84px}.bw{margin-left:-42px;top:8px}
+ .rope{height:66px}.ends{margin-bottom:8px}.ends .av{width:42px}.tbar{margin-top:14px}
+ .cd{font-size:72px}.tv{font-size:42px}.rule{font-size:15px}.dotsvg{width:130px}
+ .res .big{font-size:36px}.res p{font-size:15px}.resav .av,.hero.sm .av{width:60px}.crown .av{width:96px}
+}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -368,7 +388,7 @@ function menu(){S.state='menu';clearAll();syncBack();$('quit').hidden=true;$('pa
   <p class="keys">بازیکن چپ <kbd>A</kbd> · بازیکن راست <kbd>L</kbd> · یا دکمه‌های پایین را لمس کنید<br>شروع <kbd>Space</kbd> · صدا <kbd>M</kbd> · انصراف <kbd>Esc</kbd> · کلید هر کار روی خود دکمه نوشته شده</p></div>`;
   $('start').onclick=newMatch}
 function newMatch(){S.score=[0,0];S.round=0;S.bag=[];S.last=null;S.mod=noMod();S.log=[];S.d=null;$('pact').hidden=true;$('quit').hidden=false;dots();beep(660,.1);nextRound();syncBack()}
-function nextRound(){clearAll();S.round++;mood(0,'idle');mood(1,'idle');const m=S.mod,k=m.pick||pick();S.g=G[k];S.state='intro';$('rnd').textContent='دور '+fa(S.round);
+function nextRound(){clearAll();S.round++;try{scrollTo({top:0,behavior:'smooth'})}catch(e){}mood(0,'idle');mood(1,'idle');const m=S.mod,k=m.pick||pick();S.g=G[k];S.state='intro';$('rnd').textContent='دور '+fa(S.round);
   const tags=[m.double&&'این دور ۲ امتیازی است',m.stake&&`شرط: ${fa(m.stake)} امتیاز`,m.pick&&`انتخاب ${esc(nm(m.by))}`].filter(Boolean);
   if(m.promise){$('pact').innerHTML=`قول ${span(m.by)}: «${esc(m.promise)}»`;$('pact').hidden=false}
   let n=3;const show=()=>{stage.innerHTML=`<div><div class="tag">دور ${fa(S.round)}${tags.map(t=>' · '+t).join('')}</div><h1>${S.g.name}</h1><p class="rule">${S.g.rule}</p><div class="cd">${fa(n)}</div></div>`};
