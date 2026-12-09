@@ -548,18 +548,21 @@ const API='https://duel-scores.mmdasn.workers.dev';
 const NOT_GROUP=['channel'];
 const inGroup=()=>{try{const u=TG&&TG.initDataUnsafe;return !!(TG.initData&&u&&u.chat_instance&&!NOT_GROUP.includes(u.chat_type))}catch(e){return false}};
 function tgDiag(){try{if(!TG)return 'tg: —';const u=TG.initDataUnsafe||{};return `tg: ${TG.platform} ${TG.version} · chat: ${u.chat_type||'—'} · id: ${u.chat_instance?'✓':'✗'} · data: ${TG.initData?'✓':'✗'}`}catch(e){return 'tg: err'}}
-async function api(path,body){const r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:TG.initData,...body})});if(!r.ok)throw new Error(r.status);return r.json()}
+async function api(path,body){const ac=window.AbortController?new AbortController():null,tm=ac&&setTimeout(()=>ac.abort(),12000);
+  try{const r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:TG.initData,...body}),signal:ac&&ac.signal});
+    if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}catch(e){throw new Error(e&&e.name==='AbortError'?'timeout':String(e&&e.message||e))}finally{clearTimeout(tm)}}
 const myName=()=>sname()||tgName();
 function sendScore(k,sc){if(!inGroup()||!sc)return Promise.resolve(null);return api('/score',{game:k,score:sc,name:myName()}).catch(()=>null)}
 const medal=r=>r===1?'🥇':r===2?'🥈':r===3?'🥉':fa(r);
 let BK=null;
-async function showBoard(k){clearAll();S.state='sboard';syncBack();BK=k;
+async function showBoard(k){try{await drawBoard(k)}catch(e){stage.innerHTML=`<div class="board"><h2>🏅 جدول گروه</h2><p class="hint">خطا در نمایش جدول.</p><p class="diag" dir="ltr">${esc(String(e&&e.message||e))}</p><div class="acts"><button class="mute" id="bback">بازگشت</button></div></div>`;$('bback').onclick=soloMenu}}
+async function drawBoard(k){clearAll();S.state='sboard';syncBack();BK=k;
   stage.innerHTML=`<div class="board"><h2>🏅 جدول گروه</h2><div class="bsw"><button data-bd="-1" aria-label="بازی قبلی">‹</button><b>${G[k].name}</b><button data-bd="1" aria-label="بازی بعدی">›</button></div><div class="blist" id="bl"><p class="hint">در حال گرفتن جدول…</p></div>
   <div class="acts"><button class="go-btn" id="bplay">بازی کن <kbd>Space</kbd></button><button class="mute" id="bback">بازگشت <kbd>Esc</kbd></button></div></div>`;
   $('bplay').onclick=()=>soloStart(BK);$('bback').onclick=soloMenu;
-  let d=null;try{d=await api('/top',{game:k})}catch(e){}
+  let d=null,err='';try{d=await api('/top',{game:k})}catch(e){err=e.message}
   if(S.state!=='sboard'||BK!==k)return;const bl=$('bl');
-  if(!d){bl.innerHTML='<p class="hint">جدول در دسترس نیست. اینترنت را چک کن و دوباره امتحان کن.</p>';return}
+  if(!d){bl.innerHTML=`<p class="hint">جدول در دسترس نیست. اینترنت را چک کن و دوباره امتحان کن.</p><button class="mute" id="bretry">دوباره امتحان کن</button><p class="diag" dir="ltr">${esc(err)}</p>`;$('bretry').onclick=()=>showBoard(k);return}
   if(!d.top.length){bl.innerHTML='<p class="hint">هنوز کسی در این گروه این بازی را نکرده. اولین نفر باش!</p>';return}
   bl.innerHTML=`<ol>${d.top.map(r=>`<li class="${r.me?'me':''}"><span class="rk">${medal(r.rank)}</span><span class="nm">${esc(r.name)}</span><b>${fa(r.score)}</b></li>`).join('')}</ol>`+
     (d.me&&d.me.rank>10?`<p class="mine">رتبه‌ی تو: ${fa(d.me.rank)} از ${fa(d.total)} · ${fa(d.me.score)} امتیاز</p>`:'')}
