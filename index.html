@@ -243,6 +243,9 @@ body[data-st=smenu] .pads,body[data-st=send] .pads,body[data-st=sboard] .pads{di
 .blist{min-height:120px;display:grid;align-content:start}.blist ol{list-style:none;margin:0;padding:0;display:grid;gap:4px}
 .blist li{display:flex;align-items:center;gap:10px;padding:4px 12px;border-radius:10px;background:#0002;border:1px solid transparent;font-size:15px}
 .blist li.me{border-color:var(--y);background:#ffd23f1a}.blist .rk{min-width:1.8em;text-align:center;font-weight:900}.blist .nm{flex:1;text-align:start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.blist li b{color:var(--y)}
+.art{display:block;width:clamp(110px,24vh,170px);height:auto;margin:10px auto 2px;overflow:visible;animation:artf 3.2s ease-in-out infinite;filter:drop-shadow(0 8px 14px #0006)}
+@keyframes artf{50%{transform:translateY(-6px) rotate(-1.5deg)}}@media(prefers-reduced-motion:reduce){.art{animation:none}}
+@media(max-height:560px){.art{width:96px;margin:4px auto 0}}
 .mine,.grank{color:var(--y);font-weight:700;margin:4px 0 0}.gnote{font-size:13px;margin-top:8px}.diag{font:11px/1.4 monospace;color:#ffffff55;margin:4px 0 0}
 @media(max-height:600px){.board{gap:6px}.board h2{font-size:21px}.blist li{padding:2px 10px;font-size:14px}.bsw button{height:34px}}
 body[data-st=sintro] .pads,body[data-st=splay] .pads{grid-template-columns:1fr}body[data-st=sintro] #pad1,body[data-st=splay] #pad1{display:none}
@@ -525,7 +528,7 @@ function soloMenu(){clearAll();S.sg=null;S.state='smenu';syncBack();syncNames();
 function soloStart(k){clearAll();const g=SOLO[k];S2.k=k;S2.score=0;S2.lives=g.lives;S2.dead=false;S.sg=g;S.state='sintro';syncBack();$('pn0').textContent='بزن!';mood(0,'idle');
   const b=best(k)?fa(best(k)):'—';
   introWait(`<div class="tag">تک‌نفره · رکورد تو: ${b}</div><h1>${G[k].name}</h1><p class="rule">${g.rule}</p>`,()=>{S.state='splay';
-    stage.innerHTML=`<div class="solo"><div class="shud"><span>امتیاز <b id="ssc">۰</b></span><span class="lv" id="slv"></span><span>رکورد <b>${b}</b></span></div><div class="sarea" id="sa"></div><div class="smsg" id="smsg"></div></div>`;hud();g.start()})}
+    stage.innerHTML=`<div class="solo"><div class="shud"><span>امتیاز <b id="ssc">۰</b></span><span class="lv" id="slv"></span><span>رکورد <b>${b}</b></span></div><div class="sarea" id="sa"></div><div class="smsg" id="smsg"></div></div>`;hud();g.start()},k)}
 function soloEnd(detail=''){if(S.state!=='splay')return;clearAll();S.state='send';syncBack();
   const k=S2.k,sc=S2.score,old=best(k),rec=sc>old;if(rec)setBest(k,sc);
   const ask=rec&&sc&&!sname(); // the first record ever asks for a name, once; later records reuse it
@@ -598,15 +601,44 @@ function newMatch(){S.score=[0,0];S.round=0;S.bag=[];S.last=null;S.mod=noMod();S
 function nextRound(){clearAll();S.round++;try{scrollTo({top:0,behavior:'smooth'})}catch(e){}mood(0,'idle');mood(1,'idle');const m=S.mod,k=m.pick||pick();S.g=G[k];S.state='intro';$('rnd').textContent='دور '+fa(S.round);
   const tags=[m.double&&'این دور ۲ امتیازی است',m.stake&&`شرط: ${fa(m.stake)} امتیاز`,m.pick&&`انتخاب ${esc(nm(m.by))}`].filter(Boolean);
   if(m.promise){$('pact').innerHTML=`قول ${span(m.by)}: «${esc(m.promise)}»`;$('pact').hidden=false}
-  introWait(`<div class="tag">دور ${fa(S.round)}${tags.map(t=>' · '+t).join('')}</div><h1>${S.g.name}</h1><p class="rule">${S.g.rule}</p>`,()=>{S.state='play';S.g.start()})}
-// the wait before a game: 15 seconds to read the rule; meanwhile the pad(s) read "start" and tapping one starts at once
-const WAIT=15;
-function introWait(html,go){let n=WAIT,done=false;const st=S.state;
-  stage.innerHTML=`<div>${html}<div class="cd" id="icd">${fa(n)}</div><p class="hint">آماده‌ای؟ دکمه‌ی پایین را بزن</p></div>`;
+  introWait(`<div class="tag">دور ${fa(S.round)}${tags.map(t=>' · '+t).join('')}</div><h1>${S.g.name}</h1><p class="rule">${S.g.rule}</p>`,()=>{S.state='play';S.g.start()},k)}
+// the screen before a game: rule + a picture of the game; no timer, the pad(s) read "start" and a tap begins
+function introWait(html,go,k){let done=false;const st=S.state;
+  stage.innerHTML=`<div>${html}${art(k)}<p class="hint">${st==='sintro'?'آماده‌ای؟ دکمه‌ی پایین را بزن':'هر وقت آماده بودید، یکی دکمه را بزند'}</p></div>`;
   $('pn0').textContent=$('pn1').textContent='▶ شروع بازی';
   const fin=()=>{if(done||S.state!==st)return;done=true;S.skip=null;if(st==='sintro')$('pn0').textContent='بزن!';else syncNames();beep(880,.12);go()};
-  const step=()=>{if(done||S.state!==st)return;n--;if(n<=0)return fin();const c=$('icd');c.textContent=fa(n);c.style.animation='none';void c.offsetWidth;c.style.animation='';if(n<=3)beep(440,.08);later(step,1000)};
-  S.skip=fin;beep(440,.08);later(step,1000)}
+  S.skip=fin;beep(440,.08)}
+// --- one flat vector picture per game (palette: red/blue players, yellow accent, cream ink)
+const AR={R:'#ff5d4f',B:'#2fb7ff',Y:'#ffd23f',Yd:'#b8901a',C:'#f4efe4',P:'#20232d',L:'#323648',K:'#0e0f14'};
+const star=(cx,cy,r,f,s='')=>`<polygon points="${[...Array(10)].map((_,i)=>{const a=Math.PI/5*i-Math.PI/2,q=i%2?r*.45:r;return (cx+q*Math.cos(a)).toFixed(1)+','+(cy+q*Math.sin(a)).toFixed(1)}).join(' ')}" fill="${f}" ${s}/>`;
+const ftxt=(x,y,s,t,f,w=900)=>`<text x="${x}" y="${y}" font-family="Estedad,sans-serif" font-size="${s}" font-weight="${w}" fill="${f}" text-anchor="middle" dominant-baseline="central">${t}</text>`;
+const ARTS={
+ reaction:`<circle cx="80" cy="60" r="55" fill="none" stroke="${AR.Y}55" stroke-width="3" stroke-dasharray="6 8"/><circle cx="80" cy="60" r="44" fill="${AR.P}" stroke="${AR.Y}" stroke-width="5"/>
+  <path d="M90 22 L58 66 H78 L70 100 L104 52 H84 Z" fill="${AR.Y}" stroke="${AR.Yd}" stroke-width="3" stroke-linejoin="round"/>`,
+ tug:`<line x1="80" y1="74" x2="80" y2="108" stroke="#a3a7b8" stroke-width="3" stroke-dasharray="4 5"/>
+  <path d="M18 66 Q49 58 80 66 T142 66" stroke="#d9b072" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M18 66 Q49 58 80 66 T142 66" stroke="#a37b3f" stroke-width="9" fill="none" stroke-dasharray="3 7"/>
+  <rect x="6" y="50" width="24" height="32" rx="9" fill="${AR.R}"/><rect x="130" y="50" width="24" height="32" rx="9" fill="${AR.B}"/>
+  <path d="M80 66 V26 L106 35 L80 44" fill="${AR.Y}" stroke="${AR.Yd}" stroke-width="2" stroke-linejoin="round"/>`,
+ snap:`<g transform="rotate(-12 56 62)"><rect x="30" y="22" width="52" height="76" rx="10" fill="${AR.C}" stroke="${AR.L}" stroke-width="3"/>${star(56,60,17,AR.R)}</g>
+  <g transform="rotate(12 104 62)"><rect x="78" y="22" width="52" height="76" rx="10" fill="${AR.C}" stroke="${AR.L}" stroke-width="3"/>${star(104,60,17,AR.R)}</g>${star(80,14,7,AR.Y)}${star(140,26,5,AR.Y)}`,
+ needle:`<path d="M24 92 A56 56 0 0 1 136 92" stroke="${AR.L}" stroke-width="15" fill="none" stroke-linecap="round"/>
+  <path d="M65.5 37.9 A56 56 0 0 1 94.5 37.9" stroke="${AR.Y}" stroke-width="15" fill="none"/>
+  <line x1="80" y1="92" x2="88" y2="44" stroke="${AR.R}" stroke-width="6" stroke-linecap="round"/><circle cx="80" cy="92" r="10" fill="${AR.C}" stroke="${AR.L}" stroke-width="3"/>`,
+ bomb:`<path d="M100 32 Q110 12 126 20" stroke="#d9b072" stroke-width="4" fill="none" stroke-linecap="round"/>${star(128,19,13,AR.Y)}${star(128,19,6,AR.R)}
+  <rect x="88" y="28" width="20" height="16" rx="3" transform="rotate(40 98 36)" fill="#4a4e60"/>
+  <circle cx="72" cy="72" r="38" fill="#2a2d3a" stroke="${AR.K}" stroke-width="3"/><ellipse cx="58" cy="58" rx="10" ry="7" fill="#ffffff26" transform="rotate(-35 58 58)"/>`,
+ math:`<rect x="14" y="30" width="132" height="60" rx="14" fill="${AR.P}" stroke="${AR.Y}" stroke-width="4"/>${ftxt(80,61,34,'۲+۳=۵',AR.C).replace('<text ','<text direction="ltr" unicode-bidi="bidi-override" ')}
+  <circle cx="140" cy="30" r="15" fill="${AR.Y}"/><path d="M133 30 L139 36 L148 24" stroke="${AR.K}" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
+ stroop:`<rect x="22" y="24" width="116" height="62" rx="14" fill="${AR.P}" stroke="${AR.L}" stroke-width="3"/>${ftxt(80,56,38,'آبی',AR.R)}
+  <circle cx="54" cy="104" r="9" fill="${AR.R}"/><circle cx="80" cy="104" r="9" fill="${AR.B}"/><circle cx="106" cy="104" r="9" fill="${AR.Y}"/>`,
+ count:`<rect x="26" y="16" width="92" height="92" rx="16" fill="${AR.P}" stroke="${AR.L}" stroke-width="3"/>
+  ${[[48,38],[76,34],[100,48],[46,66],[72,62],[96,80],[56,90]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="8" fill="${AR.C}"/>`).join('')}
+  <circle cx="128" cy="96" r="18" fill="${AR.Y}"/>${ftxt(128,97,22,'۷',AR.K)}`,
+ cat:`<rect x="34" y="8" width="40" height="30" rx="7" fill="${AR.C}" transform="rotate(-10 54 23)"/><rect x="86" y="14" width="40" height="30" rx="7" fill="${AR.C}" transform="rotate(8 106 29)"/>
+  <path d="M60 44 V54 M104 50 V58" stroke="${AR.Y}" stroke-width="3" stroke-linecap="round" stroke-dasharray="3 5"/>
+  <path d="M30 62 H130 L120 108 H40 Z" fill="${AR.P}" stroke="${AR.Y}" stroke-width="4" stroke-linejoin="round"/><rect x="24" y="56" width="112" height="12" rx="6" fill="${AR.Y}"/>${ftxt(80,88,17,'دسته',AR.Y,700)}`,
+};
+const art=k=>ARTS[k]?`<svg class="art" viewBox="0 0 160 120" role="img" aria-hidden="true">${ARTS[k]}</svg>`:''
 const noMod=()=>({double:false,stake:0,pick:null,promise:'',by:0});
 const scoreLine=()=>`<p dir="ltr"><span class="c1">${fa(S.score[0])}</span> – <span class="c2">${fa(S.score[1])}</span></p>`;
 function roundWin(p,msg){if(S.state!=='play')return;S.state='result';clearAll();
